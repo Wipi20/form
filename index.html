@@ -63,6 +63,41 @@ background: #fff3e0;
 color: #e65100;
 }
 
+/* Mensaje conmemorativo de Navidad */
+.navidad-msg {
+margin-top: 10px;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+background: linear-gradient(135deg, #fff5f5 0%, #f1f8e9 100%);
+border: 1px solid #ef9a9a;
+color: #7f1d1d;
+padding: 8px 12px;
+border-radius: 12px;
+font-size: 12.5px;
+line-height: 1.35;
+text-align: left;
+}
+
+.navidad-msg .icono-abrazo {
+width: 28px;
+height: 28px;
+flex-shrink: 0;
+color: #b71c1c;
+}
+
+/* Capa de nieve sin bloquear interacciones */
+#snow-canvas {
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+pointer-events: none;
+z-index: 9999;
+}
+
 label {
 display: block;
 font-size: 14px;
@@ -352,10 +387,23 @@ margin-top: 12px;
 
 <body>
 
+<canvas id="snow-canvas" aria-hidden="true"></canvas>
+
 <div class="card">
 <div class="header">
 <h2>REGISTRO DE ASISTENCIA</h2>
 <div class="datetime-badge" id="reloj-actual">Verificando hora en internet...</div>
+<div class="navidad-msg">
+<svg class="icono-abrazo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M12 5.2C11 4.2 10.2 3.5 10.5 2.7C10.8 2 11.6 2.1 12 2.9C12.4 2.1 13.2 2 13.5 2.7C13.8 3.5 13 4.2 12 5.2Z" fill="currentColor" stroke="none"></path>
+<circle cx="9.2" cy="8.2" r="2.2"></circle>
+<circle cx="14.8" cy="8.2" r="2.2"></circle>
+<path d="M6.5 21V14.8C6.5 12.7 7.9 11.6 9.8 11.6C11.6 12.4 14 13.8 16.2 15.3"></path>
+<path d="M17.5 21V14.8C17.5 12.7 16.1 11.6 14.2 11.6C12.4 12.4 10 13.8 7.8 15.3"></path>
+<path d="M12 17.5V21"></path>
+</svg>
+<span><strong>Supervisor WILFRIDO</strong> te desea feliz Navidad y agradece tu compromiso.</span>
+</div>
 </div>
 
 <form id="form-asistencia" onsubmit="enviarAWhatsApp(event)">
@@ -449,7 +497,7 @@ const PERSONAL = [
 { nombre: "ROBLERO GAMBOA LILIANA ELIDETH", servicio: "CLÍNICA EL NIÑO", puesto: "ACCESO PRINCIPAL", turno: "MIXTO", jornada: "24x24" },
 { nombre: "GUZMÁN HERRERA JAZZIRI ESMERALDA", servicio: "CLÍNICA EL NIÑO", puesto: "ACCESO PRINCIPAL", turno: "MIXTO", jornada: "24x24" },
 { nombre: "GONZALEZ LOPEZ CLAUDIA DEL CARMEN", servicio: "CLÍNICA EL RANCHITO", puesto: "ACCESO PRINCIPAL", turno: "NOCTURNO", jornada: "12x12" },
-{ nombre: "GUZMÁN HERRERA JAZZIRI ESMERALDA", servicio: "CLÍNICA EL RANCHITO", puesto: "ACCESO PRINCIPAL", turno: "DIURNO", jornada: "12x12" },
+{ nombre: "ALEJANDREZ ARELLANES ALONDRA", servicio: "CLÍNICA EL RANCHITO", puesto: "ACCESO PRINCIPAL", turno: "DIURNO", jornada: "12x12" },
 { nombre: "ALMANZA GARCIA MAIRA ALEJANDRA", servicio: "CLÍNICA EL RANCHITO", puesto: "ACCESO PRINCIPAL", turno: "DIURNO", jornada: "12x12" },
 { nombre: "PUGA MALDONADO FABIOLA", servicio: "CLÍNICA MANEADERO", puesto: "ACCESO PRINCIPAL", turno: "APOYO NOCTURNO", jornada: "12x12" },
 { nombre: "MARTÍNEZ BEDOLLA MARIA GUADALUPE", servicio: "CLÍNICA MANEADERO", puesto: "ACCESO PRINCIPAL", turno: "MIXTO", jornada: "24x24" },
@@ -1028,6 +1076,125 @@ establecerSeleccion(null, false);
 }
 });
 };
+</script>
+
+<!-- Animación navideña de copos de nieve -->
+<script>
+(function () {
+const canvas = document.getElementById("snow-canvas");
+if (!canvas) return;
+const ctx = canvas.getContext("2d");
+
+let ancho = 0;
+let alto = 0;
+let copos = [];
+let rafId = null;
+
+function redimensionar() {
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+ancho = window.innerWidth;
+alto = window.innerHeight;
+canvas.width = ancho * dpr;
+canvas.height = alto * dpr;
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function crearCopo(aleatorioY) {
+const esCristal = Math.random() < 0.35;
+return {
+x: Math.random() * ancho,
+y: aleatorioY ? Math.random() * alto : -15,
+r: esCristal ? (3.5 + Math.random() * 4) : (1.6 + Math.random() * 2.8),
+vy: 0.55 + Math.random() * 1.15,
+vx: (Math.random() - 0.5) * 0.45,
+osc: Math.random() * Math.PI * 2,
+oscVel: 0.01 + Math.random() * 0.02,
+amp: 0.3 + Math.random() * 0.65,
+opacidad: 0.45 + Math.random() * 0.4,
+rot: Math.random() * Math.PI,
+rotVel: (Math.random() - 0.5) * 0.02,
+esCristal: esCristal
+};
+}
+
+function inicializarCopos() {
+const cantidad = ancho < 500 ? 48 : 75;
+copos = [];
+for (let i = 0; i < cantidad; i++) {
+copos.push(crearCopo(true));
+}
+}
+
+function dibujarCristal(c) {
+ctx.save();
+ctx.translate(c.x, c.y);
+ctx.rotate(c.rot);
+ctx.strokeStyle = `rgba(110, 175, 225, ${c.opacidad})`;
+ctx.lineWidth = 1.15;
+ctx.lineCap = "round";
+for (let i = 0; i < 6; i++) {
+ctx.beginPath();
+ctx.moveTo(0, 0);
+ctx.lineTo(0, -c.r);
+ctx.moveTo(0, -c.r * 0.58);
+ctx.lineTo(c.r * 0.28, -c.r * 0.8);
+ctx.moveTo(0, -c.r * 0.58);
+ctx.lineTo(-c.r * 0.28, -c.r * 0.8);
+ctx.stroke();
+ctx.rotate(Math.PI / 3);
+}
+ctx.restore();
+}
+
+function animar() {
+if (document.hidden) {
+rafId = null;
+return;
+}
+ctx.clearRect(0, 0, ancho, alto);
+
+for (let i = 0; i < copos.length; i++) {
+const c = copos[i];
+c.osc += c.oscVel;
+c.x += c.vx + Math.sin(c.osc) * c.amp;
+c.y += c.vy;
+c.rot += c.rotVel;
+
+if (c.y > alto + 15) {
+copos[i] = crearCopo(false);
+continue;
+}
+if (c.x < -15) c.x = ancho + 15;
+if (c.x > ancho + 15) c.x = -15;
+
+if (c.esCristal) {
+dibujarCristal(c);
+} else {
+ctx.beginPath();
+ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+ctx.fillStyle = `rgba(125, 185, 235, ${c.opacidad})`;
+ctx.fill();
+}
+}
+
+rafId = requestAnimationFrame(animar);
+}
+
+redimensionar();
+inicializarCopos();
+animar();
+
+window.addEventListener("resize", function () {
+redimensionar();
+inicializarCopos();
+});
+
+document.addEventListener("visibilitychange", function () {
+if (!document.hidden && !rafId) {
+animar();
+}
+});
+})();
 </script>
 
 </body>
